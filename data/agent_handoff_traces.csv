@@ -1,0 +1,31 @@
+trace_id,task_id,step_order,agent_name,status,attempts,latency_ms,summary
+TRC-WF-2026-001,WF-2026-001,1,IntakeRouterAgent,OK,1,0.1,Routed domain=CODE_VALIDATION; balance_check=False
+TRC-WF-2026-001,WF-2026-001,2,ResearchRetrievalAgent,OK,1,0.25,Source=offline-fixture; snippets=2; age=4.0h
+TRC-WF-2026-001,WF-2026-001,3,RiskCodeAnalystAgent,OK,1,0.45,Source=offline-deterministic-analyst; est_tokens=138
+TRC-WF-2026-001,WF-2026-001,4,ReconciliationCriticAgent,OK,1,0.15,Risk=LOW; conf=0.95; reconcile=True; guardrail=True
+TRC-WF-2026-001,WF-2026-001,5,ApprovalSinkAgent,OK,1,0.1,FinalStatus=AUTO_APPROVED_SINK; SLA=24h; Reviewer=Lead Risk Engineer
+TRC-WF-2026-002,WF-2026-002,1,IntakeRouterAgent,OK,1,0.1,Routed domain=CODE_VALIDATION; balance_check=False
+TRC-WF-2026-002,WF-2026-002,2,ResearchRetrievalAgent,OK,1,0.25,Source=offline-fixture; snippets=2; age=2.0h
+TRC-WF-2026-002,WF-2026-002,3,RiskCodeAnalystAgent,OK,1,0.45,Source=offline-deterministic-analyst; est_tokens=205
+TRC-WF-2026-002,WF-2026-002,4,ReconciliationCriticAgent,OK,1,0.15,Risk=CRITICAL; conf=0.96; reconcile=True; guardrail=True
+TRC-WF-2026-002,WF-2026-002,5,ApprovalSinkAgent,ESCALATED,1,0.1,FinalStatus=HITL_ESCALATION_QUEUE; SLA=2h; Reviewer=Lead Risk Engineer
+TRC-WF-2026-003,WF-2026-003,1,IntakeRouterAgent,OK,1,0.1,Routed domain=EXPENSE_RECONCILIATION; balance_check=True
+TRC-WF-2026-003,WF-2026-003,2,ResearchRetrievalAgent,OK,1,0.25,Source=offline-fixture; snippets=1; age=6.0h
+TRC-WF-2026-003,WF-2026-003,3,RiskCodeAnalystAgent,OK,1,0.45,Source=offline-deterministic-analyst; est_tokens=156
+TRC-WF-2026-003,WF-2026-003,4,ReconciliationCriticAgent,OK,1,0.15,Risk=LOW; conf=0.93; reconcile=True; guardrail=True
+TRC-WF-2026-003,WF-2026-003,5,ApprovalSinkAgent,OK,1,0.1,FinalStatus=AUTO_APPROVED_SINK; SLA=24h; Reviewer=Finance Controller
+TRC-WF-2026-004,WF-2026-004,1,IntakeRouterAgent,OK,1,0.1,Routed domain=EXPENSE_RECONCILIATION; balance_check=True
+TRC-WF-2026-004,WF-2026-004,2,ResearchRetrievalAgent,OK,1,0.25,Source=offline-fixture; snippets=1; age=3.0h
+TRC-WF-2026-004,WF-2026-004,3,RiskCodeAnalystAgent,OK,1,0.45,Source=offline-deterministic-analyst; est_tokens=196
+TRC-WF-2026-004,WF-2026-004,4,ReconciliationCriticAgent,FLAGGED,1,0.15,Risk=HIGH; conf=0.92; reconcile=False; guardrail=True
+TRC-WF-2026-004,WF-2026-004,5,ApprovalSinkAgent,ESCALATED,1,0.1,FinalStatus=HITL_ESCALATION_QUEUE; SLA=2h; Reviewer=Finance Controller
+TRC-WF-2026-005,WF-2026-005,1,IntakeRouterAgent,OK,1,0.1,Routed domain=PORTFOLIO_INTELLIGENCE; balance_check=False
+TRC-WF-2026-005,WF-2026-005,2,ResearchRetrievalAgent,OK,1,0.25,Source=offline-fixture; snippets=2; age=8.0h
+TRC-WF-2026-005,WF-2026-005,3,RiskCodeAnalystAgent,OK,1,0.45,Source=offline-deterministic-analyst; est_tokens=172
+TRC-WF-2026-005,WF-2026-005,4,ReconciliationCriticAgent,OK,1,0.15,Risk=MEDIUM; conf=0.88; reconcile=True; guardrail=True
+TRC-WF-2026-005,WF-2026-005,5,ApprovalSinkAgent,OK,1,0.1,FinalStatus=AUTO_APPROVED_SINK; SLA=24h; Reviewer=Senior Credit Analyst
+TRC-WF-2026-006,WF-2026-006,1,IntakeRouterAgent,OK,1,0.1,Routed domain=PORTFOLIO_INTELLIGENCE; balance_check=False
+TRC-WF-2026-006,WF-2026-006,2,ResearchRetrievalAgent,OK,1,0.25,Source=offline-fixture; snippets=1; age=72.0h
+TRC-WF-2026-006,WF-2026-006,3,RiskCodeAnalystAgent,OK,1,0.45,Source=offline-deterministic-analyst; est_tokens=165
+TRC-WF-2026-006,WF-2026-006,4,ReconciliationCriticAgent,FLAGGED,1,0.15,Risk=MEDIUM; conf=0.58; reconcile=True; guardrail=True
+TRC-WF-2026-006,WF-2026-006,5,ApprovalSinkAgent,ESCALATED,1,0.1,FinalStatus=HITL_ESCALATION_QUEUE; SLA=4h; Reviewer=Senior Credit Analyst

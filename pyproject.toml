@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-risk-workflows"
+version = "1.0.0"
+description = "Multi-Agent Financial & Risk Workflows orchestrator supporting offline deterministic execution, optional Google Gemini & Tavily API hooks, reconciliation/guardrail critic checks, HITL escalation routing, and n8n workflow blueprints."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Devendra Singh Rajawat", email = "devendrasinghr284@users.noreply.github.com" },
+]
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+live = [
+    "google-genai>=1.0.0",
+    "tavily-python>=0.5.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+agentic-risk = "src.agent_workflow_orchestrator:main"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

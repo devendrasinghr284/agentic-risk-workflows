@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  agentic-workflows-offline-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run multi-agent orchestrator in deterministic offline mode
+        run: |
+          python src/agent_workflow_orchestrator.py --mode offline
+          test -s data/workflow_tasks.json
+          test -s data/agent_handoff_traces.csv
+          test -s data/workflow_decisions.json
+          test -s data/workflow_audit_summary.json
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run offline pytest suite
+        run: |
+          pytest -q

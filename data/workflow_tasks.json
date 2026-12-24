@@ -1,0 +1,157 @@
+[
+  {
+    "task_id": "WF-2026-001",
+    "submitted_at": "2026-12-23T09:10:00Z",
+    "domain": "CODE_VALIDATION",
+    "title": "Validate credit PD scorecard parity helper PR #142",
+    "requester": "quant-risk-team",
+    "payload": {
+      "pr_id": "PR-142",
+      "code_snippet": "def compute_cohort_pd(scores: list[float], seed: int = 42) -> list[float]:\n    rng = random.Random(seed)\n    return [round(1.0 / (1.0 + math.exp(-s)), 6) for s in scores]\n",
+      "evidence_snippets": [
+        "MRM coding standard requires isolated random.Random(seed) and deterministic rounding.",
+        "All production scoring helpers must avoid hardcoded credentials and preserve DPD >= 31 overrides."
+      ],
+      "source_urls": [
+        "internal://mrm-policy/code-standards-v2"
+      ],
+      "evidence_age_hours": 4.0
+    },
+    "expected_final_status": "AUTO_APPROVED_SINK"
+  },
+  {
+    "task_id": "WF-2026-002",
+    "submitted_at": "2026-12-23T10:25:00Z",
+    "domain": "CODE_VALIDATION",
+    "title": "Review underwriting cutoff patch removing DPD override PR #149",
+    "requester": "channel-ops",
+    "payload": {
+      "pr_id": "PR-149",
+      "code_snippet": "GEMINI_API_KEY = 'AIzaSyDummyHardcodedKeyExample'\ndef assign_tier(score: float) -> str:\n    jitter = random.random()\n    # bypass_dpd_override: skip current_dpd >= 31 RED rule\n    return 'GREEN' if score + jitter < 35 else 'AMBER'\n",
+      "evidence_snippets": [
+        "Security invariant prohibits hardcoded API keys and unseeded random.random() in decision paths.",
+        "Underwriting policy mandates current_dpd >= 31 must never classify below RED."
+      ],
+      "source_urls": [
+        "internal://mrm-policy/security-and-ews-invariants"
+      ],
+      "evidence_age_hours": 2.0
+    },
+    "expected_final_status": "HITL_ESCALATION_QUEUE"
+  },
+  {
+    "task_id": "WF-2026-003",
+    "submitted_at": "2026-12-23T11:40:00Z",
+    "domain": "EXPENSE_RECONCILIATION",
+    "title": "Reconcile Q4 Cloud & Risk Vendor Invoice Batch #INV-8821",
+    "requester": "finance-ap",
+    "payload": {
+      "invoice_id": "INV-8821",
+      "currency": "INR",
+      "ledger_expected_total": 148520.0,
+      "line_items": [
+        {
+          "item": "Cloud Compute Cluster",
+          "amount": 84200.0,
+          "receipt_verified": true
+        },
+        {
+          "item": "Bureau API Pulls",
+          "amount": 42120.0,
+          "receipt_verified": true
+        },
+        {
+          "item": "Managed Postgres Mart",
+          "amount": 22200.0,
+          "receipt_verified": true
+        }
+      ],
+      "evidence_snippets": [
+        "GL Settlement Batch INV-8821 verified against bank advice for INR 148520.00 with all three tax receipts attached."
+      ],
+      "source_urls": [
+        "internal://erp-gl/settlement/INV-8821"
+      ],
+      "evidence_age_hours": 6.0
+    },
+    "expected_final_status": "AUTO_APPROVED_SINK"
+  },
+  {
+    "task_id": "WF-2026-004",
+    "submitted_at": "2026-12-23T13:15:00Z",
+    "domain": "EXPENSE_RECONCILIATION",
+    "title": "Reconcile Regional Collection Agency Settlement #INV-8849",
+    "requester": "collections-ops",
+    "payload": {
+      "invoice_id": "INV-8849",
+      "currency": "INR",
+      "ledger_expected_total": 252500.0,
+      "line_items": [
+        {
+          "item": "Field Recovery Fees",
+          "amount": 165000.0,
+          "receipt_verified": true
+        },
+        {
+          "item": "Legal Notice Dispatch",
+          "amount": 52450.0,
+          "receipt_verified": true
+        },
+        {
+          "item": "Unverified Surcharge Claim",
+          "amount": 47500.0,
+          "receipt_verified": false
+        }
+      ],
+      "evidence_snippets": [
+        "GL Ledger control account expects INR 252500.00 for INV-8849; line item sum equals INR 264950.00 leaving a 12450.00 mismatch and missing surcharge receipt."
+      ],
+      "source_urls": [
+        "internal://erp-gl/settlement/INV-8849"
+      ],
+      "evidence_age_hours": 3.0
+    },
+    "expected_final_status": "HITL_ESCALATION_QUEUE"
+  },
+  {
+    "task_id": "WF-2026-005",
+    "submitted_at": "2026-12-23T15:05:00Z",
+    "domain": "PORTFOLIO_INTELLIGENCE",
+    "title": "Synthesize NBFC Co-Lending Partner Liquidity Surveillance Memo",
+    "requester": "credit-committee",
+    "payload": {
+      "counterparty": "Kaveri FinServe NBFC",
+      "risk_signal": "MODERATE_WATCH",
+      "confidence_hint": 0.88,
+      "evidence_snippets": [
+        "Quarterly covenant filing shows Kaveri FinServe NBFC maintains 1.38x DSCR above the 1.25x trigger while SMA-1 edged up 45 bps.",
+        "Treasury liquidity buffer covers 4.5 months of scheduled NCD maturities."
+      ],
+      "source_urls": [
+        "internal://credit-watch/kaveri-q4-2026"
+      ],
+      "evidence_age_hours": 8.0
+    },
+    "expected_final_status": "AUTO_APPROVED_SINK"
+  },
+  {
+    "task_id": "WF-2026-006",
+    "submitted_at": "2026-12-23T16:50:00Z",
+    "domain": "PORTFOLIO_INTELLIGENCE",
+    "title": "Assess Unverified Cross-Border Supplier Restructuring Rumor",
+    "requester": "wholesale-credit",
+    "payload": {
+      "counterparty": "Meridian Bulk Logistics",
+      "risk_signal": "CONFLICTING_UNVERIFIED",
+      "confidence_hint": 0.58,
+      "evidence_snippets": [
+        "Unconfirmed trade wire notes conflicting reports on Meridian Bulk Logistics debt standstill with stale 72-hour old shipping figures."
+      ],
+      "source_urls": [
+        "internal://wire-feed/unverified-alert-006"
+      ],
+      "evidence_age_hours": 72.0
+    },
+    "expected_final_status": "HITL_ESCALATION_QUEUE"
+  }
+]

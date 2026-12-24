@@ -1,0 +1,294 @@
+{
+  "name": "Multi-Branch Financial & Risk Agentic Workflow (Google Sheets + Tavily + Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Risk_Intake_Queue",
+          "mode": "name"
+        },
+        "event": "rowAdded"
+      },
+      "id": "node-sheets-trigger",
+      "name": "Google Sheets Intake Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst domain = (item.domain || 'PORTFOLIO_INTELLIGENCE').toUpperCase();\nconst traceId = `TRC-${item.task_id || Date.now()}`;\nconst queryMap = {\n  CODE_VALIDATION: `Model governance code review policy ${item.title || ''}`,\n  EXPENSE_RECONCILIATION: `Invoice reconciliation audit ${item.invoice_id || item.title || ''}`,\n  PORTFOLIO_INTELLIGENCE: `Credit risk surveillance ${item.counterparty || item.title || ''}`\n};\nreturn [{\n  json: {\n    ...item,\n    trace_id: traceId,\n    domain,\n    search_query: queryMap[domain] || queryMap.PORTFOLIO_INTELLIGENCE\n  }\n}];"
+      },
+      "id": "node-intake-router",
+      "name": "Intake Router & Trace Builder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.domain }}",
+                    "rightValue": "CODE_VALIDATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "CODE_VALIDATION"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.domain }}",
+                    "rightValue": "EXPENSE_RECONCILIATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "EXPENSE_RECONCILIATION"
+            },
+            {
+              "conditions": {
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.domain }}",
+                    "rightValue": "PORTFOLIO_INTELLIGENCE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "PORTFOLIO_INTELLIGENCE"
+            }
+          ]
+        }
+      },
+      "id": "node-domain-switch",
+      "name": "Domain Multi-Branch Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.TAVILY_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query\": \"{{ $json.search_query }}\",\n  \"search_depth\": \"advanced\",\n  \"include_answer\": true,\n  \"include_raw_content\": false,\n  \"max_results\": 3\n}"
+      },
+      "id": "node-tavily-search",
+      "name": "Research Agent (Tavily Search)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"Analyze task {{ $('Intake Router & Trace Builder').item.json.title }} in domain {{ $('Intake Router & Trace Builder').item.json.domain }} using evidence: {{ $json.answer || JSON.stringify($json.results || []) }}. Return JSON with risk_level (LOW|MEDIUM|HIGH|CRITICAL), confidence_score (0..1), findings[], reported_sum, ledger_expected_total, cited_evidence (verbatim quote), recommended_action.\"\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\",\n    \"temperature\": 0.1\n  }\n}"
+      },
+      "id": "node-gemini-analyst",
+      "name": "Risk & Code Analyst (Google Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const intake = $('Intake Router & Trace Builder').item.json;\nconst research = $('Research Agent (Tavily Search)').item.json;\nconst rawText = $input.first().json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nlet parsed;\ntry { parsed = JSON.parse(rawText); } catch { parsed = null; }\nconst evidence = String(research.answer || JSON.stringify(research.results || []));\nconst schemaValid = Boolean(parsed && parsed.risk_level && typeof parsed.confidence_score === 'number' && parsed.cited_evidence);\nconst citationGrounded = Boolean(parsed?.cited_evidence && evidence.includes(parsed.cited_evidence));\nconst variance = Math.abs(Number(parsed?.reported_sum || 0) - Number(parsed?.ledger_expected_total || 0));\nconst reconcileOk = intake.domain !== 'EXPENSE_RECONCILIATION' || variance <= 0.01;\nconst confOk = Number(parsed?.confidence_score || 0) >= 0.75;\nconst riskOk = ['LOW', 'MEDIUM'].includes(parsed?.risk_level);\nconst autoApprove = schemaValid && citationGrounded && reconcileOk && confOk && riskOk;\nreturn [{ json: { trace_id: intake.trace_id, task_id: intake.task_id, domain: intake.domain, final_status: autoApprove ? 'AUTO_APPROVED_SINK' : 'HITL_ESCALATION_QUEUE', risk_level: parsed?.risk_level || 'CRITICAL', confidence_score: parsed?.confidence_score || 0, balance_variance: variance, recommended_action: parsed?.recommended_action || 'Manual escalation required' } }];"
+      },
+      "id": "node-qa-critic",
+      "name": "Reconciliation & QA Validator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1400, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.final_status }}",
+              "rightValue": "AUTO_APPROVED_SINK",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "node-escalation-gate",
+      "name": "IF Auto-Approved",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1620, 300]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Risk_Intake_Queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task_id": "={{ $json.task_id }}",
+            "final_status": "AUTO_APPROVED_SINK",
+            "risk_level": "={{ $json.risk_level }}",
+            "confidence_score": "={{ $json.confidence_score }}"
+          }
+        }
+      },
+      "id": "node-sheets-approved",
+      "name": "Google Sheets Auto-Approved Update",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [1860, 180]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HITL_Escalation_Queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task_id": "={{ $json.task_id }}",
+            "trace_id": "={{ $json.trace_id }}",
+            "domain": "={{ $json.domain }}",
+            "final_status": "HITL_ESCALATION_QUEUE",
+            "risk_level": "={{ $json.risk_level }}",
+            "confidence_score": "={{ $json.confidence_score }}",
+            "balance_variance": "={{ $json.balance_variance }}",
+            "recommended_action": "={{ $json.recommended_action }}"
+          }
+        }
+      },
+      "id": "node-sheets-hitl",
+      "name": "Google Sheets HITL Escalation Sink",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [1860, 420]
+    }
+  ],
+  "connections": {
+    "Google Sheets Intake Trigger": {
+      "main": [[{"node": "Intake Router & Trace Builder", "type": "main", "index": 0}]]
+    },
+    "Intake Router & Trace Builder": {
+      "main": [[{"node": "Domain Multi-Branch Router", "type": "main", "index": 0}]]
+    },
+    "Domain Multi-Branch Router": {
+      "main": [
+        [{"node": "Research Agent (Tavily Search)", "type": "main", "index": 0}],
+        [{"node": "Research Agent (Tavily Search)", "type": "main", "index": 0}],
+        [{"node": "Research Agent (Tavily Search)", "type": "main", "index": 0}]
+      ]
+    },
+    "Research Agent (Tavily Search)": {
+      "main": [[{"node": "Risk & Code Analyst (Google Gemini)", "type": "main", "index": 0}]]
+    },
+    "Risk & Code Analyst (Google Gemini)": {
+      "main": [[{"node": "Reconciliation & QA Validator", "type": "main", "index": 0}]]
+    },
+    "Reconciliation & QA Validator": {
+      "main": [[{"node": "IF Auto-Approved", "type": "main", "index": 0}]]
+    },
+    "IF Auto-Approved": {
+      "main": [
+        [{"node": "Google Sheets Auto-Approved Update", "type": "main", "index": 0}],
+        [{"node": "Google Sheets HITL Escalation Sink", "type": "main", "index": 0}]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "author": "Devendra Singh Rajawat (devendrasinghr284)",
+    "practice": "Pinkraj Dev Consultancy Services Pvt. Ltd.",
+    "notes": "Uses $env.TAVILY_API_KEY and $env.GEMINI_API_KEY exclusively; never commit real secrets or Sheet IDs."
+  }
+}
